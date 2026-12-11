@@ -41,6 +41,14 @@ from imagej_bridge import (
     list_luts,
     run_imagej_macro,
 )
+from publication_export import (
+    COLUMN_LAYOUTS,
+    JOURNAL_STYLES,
+    PublicationMetadata,
+    PublicationPackage,
+    build_scopus_publication_package,
+    save_publication_package_to_folder,
+)
 from sample_generator import create_sample_pictograph
 
 
@@ -323,6 +331,306 @@ def render_rgb_histogram_chart(orig: Image.Image, enh: Image.Image) -> plt.Figur
     return fig
 
 
+def _render_scopus_publication_tab(
+    src_img: Image.Image,
+    enhanced_preview: Image.Image,
+    ds_res_preview: DStretchResult,
+    roi_preview: Optional[Tuple[int, int, int, int]],
+    cfg: Dict[str, object],
+) -> None:
+    """Render the Scopus-ready scientific publication builder, previews, tables, and bundle exports."""
+    st.markdown("#### Scopus-Ready Publication Output Builder")
+    st.caption(
+        "Generates MS Word A4 submission files (Heading 14 pt / Body Text 12 pt: Main Manuscript, Highlights, "
+        "Graphical Abstract, Author Biography, Covering Letter), 300/600 DPI figures & charts (PNG, TIFF, PDF), "
+        "complete parameter ledger, quantitative telemetry, LaTeX, and verified BibTeX/RIS citations."
+    )
+
+    stem = Path(st.session_state.source_name).stem
+    cs = str(cfg["colorspace"]).upper()
+
+    with st.expander("Publication Metadata & Journal Formatting", expanded=True):
+        c1, c2, c3 = st.columns(3)
+        pub_title = c1.text_input(
+            "Manuscript / Figure Title",
+            value=f"Decorrelation Stretch ({cs}) and ImageJ Enhancement Analysis",
+            key="pub_title",
+        )
+        pub_fig_label = c2.text_input("Figure Label", value="Fig. 1", key="pub_fig_label")
+        pub_sample_id = c3.text_input("Sample / Specimen ID", value=stem, key="pub_sample_id")
+
+        c4, c5, c6 = st.columns(3)
+        pub_context = c4.text_input("Site / Specimen Context", value="Archaeological / Cultural Heritage Specimen", key="pub_context")
+        pub_authors = c5.text_input("Author(s)", value="K. S. Chandra", key="pub_authors")
+        pub_affiliation = c6.text_input("Affiliation (Optional)", value="", key="pub_affiliation")
+
+        c7, c8, c9 = st.columns(3)
+        pub_style = c7.selectbox("Citation Style", JOURNAL_STYLES, index=1, key="pub_style")
+        pub_dpi = c8.select_slider("Publication DPI", options=[300, 600], value=300, key="pub_dpi")
+        pub_layout = c9.selectbox("Journal Column Width", list(COLUMN_LAYOUTS.keys()), index=0, key="pub_layout")
+
+        c10, c11, c12 = st.columns(3)
+        pub_scale_val = c10.number_input("Scale Calibration (0 = off)", min_value=0.0, value=0.0, step=0.01, format="%.4f", key="pub_scale_val")
+        pub_scale_unit = c11.selectbox("Calibration Unit", ["mm/px", "µm/px", "cm/px"], index=0, key="pub_scale_unit")
+        use_full_res = c12.checkbox("Render Full Native Resolution", value=True, key="pub_full_res")
+
+        c13, c14, c15 = st.columns(3)
+        pub_journal = c13.text_input(
+            "Target Scopus Journal (Covering Letter)",
+            value="Digital Applications in Archaeology and Cultural Heritage",
+            key="pub_journal",
+        )
+        pub_email = c14.text_input("Corresponding Email", value="kavikondalaschandra@gmail.com", key="pub_email")
+        pub_orcid = c15.text_input("ORCID (Optional)", value="", key="pub_orcid")
+
+        c16, c17 = st.columns([2, 1])
+        pub_keywords = c16.text_input(
+            "Keywords (semicolon-separated)",
+            value="Decorrelation stretch; DStretch; ImageJ; Color space transformation; Quantitative imaging",
+            key="pub_keywords",
+        )
+        pub_word_font = c17.selectbox("MS Word Font (A4, H14 / Text 12)", ["Times New Roman", "Arial", "Calibri"], index=0, key="pub_word_font")
+
+        pub_bio = st.text_area(
+            "Author Biography (Optional — auto-generated if left blank)",
+            value="",
+            height=76,
+            key="pub_bio",
+        )
+
+    meta = PublicationMetadata(
+        title=pub_title.strip() or "Decorrelation Stretch Analysis",
+        figure_label=pub_fig_label.strip() or "Fig. 1",
+        sample_id=pub_sample_id.strip() or stem,
+        site_context=pub_context.strip() or "Specimen",
+        authors=pub_authors.strip() or "K. S. Chandra",
+        affiliation=pub_affiliation.strip(),
+        journal_style=pub_style,
+        dpi=int(pub_dpi),
+        column_layout=pub_layout,
+        pixel_scale_value=float(pub_scale_val),
+        pixel_scale_unit=pub_scale_unit,
+        target_journal=pub_journal.strip() or "Scopus Indexed Journal",
+        corresponding_email=pub_email.strip() or "kavikondalaschandra@gmail.com",
+        orcid=pub_orcid.strip(),
+        keywords=pub_keywords.strip() or "Decorrelation stretch; DStretch; ImageJ",
+        author_biography=pub_bio.strip(),
+        word_font_family=pub_word_font,
+    )
+
+    b1, b2 = st.columns([2, 1])
+    generate_clicked = b1.button(
+        "Generate Scopus Publication Package",
+        type="primary",
+        width="stretch",
+        key="pub_generate_btn",
+    )
+    include_vector = b2.checkbox("Include Vector PDF & Lossless TIFF", value=True, key="pub_vec_tiff")
+
+    if generate_clicked:
+        with st.spinner("Rendering high-DPI publication figures, telemetry, manuscript draft, and citations..."):
+            if use_full_res:
+                pub_enh, pub_ds, pub_roi, _ = _run_pipeline(src_img, cfg, preview_max_dim=None)
+            else:
+                pub_enh, pub_ds, pub_roi = enhanced_preview, ds_res_preview, roi_preview
+
+            pkg = build_scopus_publication_package(
+                source_name=st.session_state.source_name,
+                orig_img=src_img,
+                enhanced_img=pub_enh,
+                cfg=cfg,
+                ds_res=pub_ds,
+                roi_px=pub_roi,
+                meta=meta,
+                include_pdf=include_vector,
+                include_tiff=include_vector,
+            )
+            st.session_state.pub_package = pkg
+            st.session_state.pub_orig_disp = src_img.convert("RGB")
+            st.session_state.pub_enh_disp = pub_enh
+            st.session_state.pub_roi_disp = pub_roi
+            st.session_state.pub_out_stem = f"scopus_pub_{stem}_{cs}_s{int(cfg['scale'])}"
+            st.success(f"Scopus publication package ready ({len(pkg.file_manifest)} files packaged at {meta.dpi} DPI)!")
+
+    pkg: Optional[PublicationPackage] = st.session_state.get("pub_package")
+    if pkg is None:
+        st.info("Configure metadata above and click **Generate Scopus Publication Package** to compile figures, charts, full parameter ledger, and verified citations.")
+        return
+
+    m = pkg.metrics
+    k1, k2, k3, k4 = st.columns(4)
+    k1.markdown(
+        f'<div class="studio-card"><div class="metric-label">Decorrelation |r̄| (Orig → Enh)</div>'
+        f'<div class="metric-val text-base">{m["mean_abs_corr_orig_rgb"]:.3f} → {m["mean_abs_corr_enh_rgb"]:.3f}</div></div>',
+        unsafe_allow_html=True,
+    )
+    k2.markdown(
+        f'<div class="studio-card"><div class="metric-label">RMS Contrast Gain</div>'
+        f'<div class="metric-val text-base">{m["contrast_gain_ratio"]:.2f}×</div></div>',
+        unsafe_allow_html=True,
+    )
+    k3.markdown(
+        f'<div class="studio-card"><div class="metric-label">Mean CIE ΔE*ab</div>'
+        f'<div class="metric-val text-base">{m["delta_e_mean"]:.2f} (P95: {m["delta_e_p95"]:.1f})</div></div>',
+        unsafe_allow_html=True,
+    )
+    k4.markdown(
+        f'<div class="studio-card"><div class="metric-label">Shannon Entropy (bits)</div>'
+        f'<div class="metric-val text-base">{m["entropy_orig_mean"]:.2f} → {m["entropy_enh_mean"]:.2f}</div></div>',
+        unsafe_allow_html=True,
+    )
+
+    st.markdown("#### Download Publication Bundle")
+    out_stem = st.session_state.get("pub_out_stem", f"scopus_pub_{stem}_{cs}")
+    d1, d2, d3, d4, d5 = st.columns(5)
+    d1.download_button(
+        "Download Full Package (.zip)",
+        data=pkg.zip_bytes,
+        file_name=f"{out_stem}.zip",
+        mime="application/zip",
+        type="primary",
+        width="stretch",
+        key="pub_dl_zip",
+    )
+    d2.download_button(
+        "HTML Dossier (Print PDF)",
+        data=pkg.html_report.encode("utf-8"),
+        file_name=f"{out_stem}_report.html",
+        mime="text/html",
+        width="stretch",
+        key="pub_dl_html",
+    )
+    d3.download_button(
+        "Composite Plate (.png)",
+        data=pkg.composite_plate_png,
+        file_name=f"{out_stem}_plate.png",
+        mime="image/png",
+        width="stretch",
+        key="pub_dl_plate",
+    )
+    d4.download_button(
+        "BibTeX (.bib)",
+        data=pkg.bibtex.encode("utf-8"),
+        file_name="references.bib",
+        mime="application/x-bibtex",
+        width="stretch",
+        key="pub_dl_bib",
+    )
+    if d5.button("Save to exports/ Folder", width="stretch", key="pub_save_exports"):
+        target_dir = PROJECT_ROOT / "exports" / out_stem
+        save_publication_package_to_folder(pkg, target_dir)
+        st.toast(f"Saved {len(pkg.file_manifest)} files to {target_dir}", icon="📄")
+
+    st.markdown("#### MS Word A4 Submission Documents (Heading 14 pt · Text 12 pt)")
+    docx_mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    w1, w2, w3, w4, w5 = st.columns(5)
+    w1.download_button(
+        "Manuscript A4 (.docx)",
+        data=pkg.manuscript_docx,
+        file_name=f"{out_stem}_manuscript_a4.docx",
+        mime=docx_mime,
+        type="primary",
+        width="stretch",
+        key="pub_dl_docx_ms",
+    )
+    w2.download_button(
+        "Highlights (.docx)",
+        data=pkg.highlights_docx,
+        file_name=f"{out_stem}_highlights.docx",
+        mime=docx_mime,
+        width="stretch",
+        key="pub_dl_docx_hl",
+    )
+    w3.download_button(
+        "Graphical Abstract (.docx)",
+        data=pkg.graphical_abstract_docx,
+        file_name=f"{out_stem}_graphical_abstract.docx",
+        mime=docx_mime,
+        width="stretch",
+        key="pub_dl_docx_ga",
+    )
+    w4.download_button(
+        "Author Biography (.docx)",
+        data=pkg.author_biography_docx,
+        file_name=f"{out_stem}_author_biography.docx",
+        mime=docx_mime,
+        width="stretch",
+        key="pub_dl_docx_bio",
+    )
+    w5.download_button(
+        "Covering Letter (.docx)",
+        data=pkg.covering_letter_docx,
+        file_name=f"{out_stem}_covering_letter.docx",
+        mime=docx_mime,
+        width="stretch",
+        key="pub_dl_docx_cl",
+    )
+
+    sub_plate, sub_charts, sub_params, sub_manuscript, sub_refs = st.tabs(
+        [
+            "🖼️ Composite Plate & Images",
+            "📈 Analytical Charts",
+            "📋 All Parameters & Metrics",
+            "📝 Methods, Captions & LaTeX",
+            "📚 Citations (BibTeX / RIS)",
+        ]
+    )
+
+    with sub_plate:
+        st.image(pkg.graphical_abstract_png, caption=f"Graphical Abstract ({meta.dpi} DPI)", width="stretch")
+        st.image(pkg.composite_plate_png, caption=f"{meta.figure_label}: Composite Publication Plate ({meta.dpi} DPI)", width="stretch")
+        ic1, ic2 = st.columns(2)
+        pub_orig = st.session_state.get("pub_orig_disp", src_img)
+        pub_enh = st.session_state.get("pub_enh_disp", enhanced_preview)
+        pub_roi = st.session_state.get("pub_roi_disp", roi_preview)
+        ic1.image(_draw_roi_overlay(pub_orig, pub_roi), caption=f"Input Image ({pub_orig.width}×{pub_orig.height})", width="stretch")
+        ic2.image(pub_enh, caption=f"Enhanced Output ({pub_enh.width}×{pub_enh.height})", width="stretch")
+
+    with sub_charts:
+        ch1, ch2 = st.columns(2)
+        ch1.image(pkg.chart_rgb_png, caption="Fig. S1: Paired RGB Channel Distributions", width="stretch")
+        ch2.image(pkg.chart_hue_png, caption="Fig. S2: Saturation-Weighted Hue Distribution", width="stretch")
+        ch3, ch4 = st.columns(2)
+        ch3.image(pkg.chart_pca_png, caption="Fig. S3: Principal Component Spectrum & 3×3 Transform Matrix", width="stretch")
+        ch4.image(pkg.chart_stats_png, caption="Fig. S4: Channel Mean ± SD & Contrast Gain", width="stretch")
+
+    with sub_params:
+        st.markdown("**Table 1. Complete Processing Pipeline Parameter Ledger**")
+        st.dataframe(pkg.params_df, width="stretch", hide_index=True)
+        st.markdown("**Table 2. Quantitative Image Telemetry (Original vs. Enhanced)**")
+        st.dataframe(
+            pkg.telemetry_df.style.format({"Original": "{:.3f}", "Enhanced": "{:.3f}", "Delta (Enh - Orig)": "{:+.3f}"}),
+            width="stretch",
+            hide_index=True,
+        )
+
+    with sub_manuscript:
+        st.markdown("**Materials, Methods & Figure Captions (Markdown)**")
+        st.text_area("Copy-ready Manuscript Text", value=pkg.methods_markdown, height=280, key="pub_methods_preview")
+        st.markdown("**LaTeX Manuscript Section (`manuscript_section.tex`)**")
+        st.code(pkg.latex_section, language="latex")
+
+    with sub_refs:
+        st.markdown(f"**Formatted References ({meta.journal_style})**")
+        for ref_line in pkg.references_formatted:
+            st.markdown(f"- {ref_line}")
+        rcol1, rcol2 = st.columns(2)
+        with rcol1:
+            st.markdown("**BibTeX (`references.bib`)**")
+            st.code(pkg.bibtex, language="bibtex")
+        with rcol2:
+            st.markdown("**RIS (`references.ris`)**")
+            st.code(pkg.ris, language="text")
+            st.download_button(
+                "Download RIS (.ris)",
+                data=pkg.ris.encode("utf-8"),
+                file_name="references.ris",
+                mime="application/x-research-info-systems",
+                width="stretch",
+                key="pub_dl_ris",
+            )
+
+
 def main() -> None:
     inject_tailwind_and_styles()
     _init_session_state()
@@ -572,12 +880,13 @@ def main() -> None:
         unsafe_allow_html=True,
     )
 
-    tab_workbench, tab_gallery, tab_diag, tab_macro_batch = st.tabs(
+    tab_workbench, tab_gallery, tab_diag, tab_macro_batch, tab_scopus = st.tabs(
         [
             "🎨 Studio Workbench",
             "🧩 Preset Explorer (Browse 16)",
             "📊 Hue Histogram & ImageJ Stats",
             "⚙️ ImageJ Macro & Batch",
+            "📄 Scopus Publication",
         ]
     )
 
@@ -658,7 +967,7 @@ def main() -> None:
             mime="image/tiff",
             width="stretch",
         )
-        if ex4.button("Save to exports/ Folder", width="stretch"):
+        if ex4.button("Save to exports/ Folder", width="stretch", key="wb_save_exports"):
             export_dir = PROJECT_ROOT / "exports"
             export_dir.mkdir(parents=True, exist_ok=True)
             save_path = export_dir / f"{out_name_base}.png"
@@ -799,6 +1108,10 @@ def main() -> None:
                     mime="application/zip",
                     width="stretch",
                 )
+
+    # TAB 5: SCOPUS READY PUBLICATION OUTPUT
+    with tab_scopus:
+        _render_scopus_publication_tab(src_img, enhanced_preview, ds_res, roi_px, cfg)
 
     st.markdown(
         """

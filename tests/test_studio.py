@@ -136,3 +136,192 @@ def test_heic_upload_decoding(tmp_path: Path, sample_img: Image.Image) -> None:
         rgb = decode_image_bytes(raw_bytes, filename=fname)
         res = apply_dstretch(rgb, colorspace="YDS", scale=10.0)
         assert res.image.size == sample_img.size
+
+
+def test_scopus_publication_package_and_citations(tmp_path: Path, sample_img: Image.Image) -> None:
+    import io
+    import json
+    import zipfile
+
+    from publication_export import (
+        JOURNAL_STYLES,
+        PublicationMetadata,
+        build_scopus_publication_package,
+        format_references_list,
+        save_publication_package_to_folder,
+        select_active_citations,
+    )
+
+    cfg = {
+        "ij_pre": "Subtract Background (Rolling Ball)",
+        "ij_pre_params": {"rolling": 45.0, "light_bg": 0.0},
+        "colorspace": "YRE",
+        "scale": 12.0,
+        "use_covariance": True,
+        "use_roi": True,
+        "roi_x1": 15,
+        "roi_y1": 15,
+        "roi_x2": 85,
+        "roi_y2": 85,
+        "boost": (1.1, 1.0, 1.0),
+        "rot_deg": (0.0, 0.0, 0.0),
+        "flip_mode": "No Flip",
+        "map_back": True,
+        "mean_offset": (0.0, 0.0, 0.0),
+        "flatten_before": False,
+        "flatten_after": True,
+        "flatten_div": 10.0,
+        "auto_contrast": True,
+        "ac_frac": 0.002,
+        "color_balance": False,
+        "cb_temp": 6600,
+        "cb_green": 1.0,
+        "hue_shift": 0.0,
+        "sat_mul": 1.15,
+        "light_mul": 1.0,
+        "cyan_mul": 1.0,
+        "ysmooth": 1,
+        "csmooth": 3,
+        "invert": False,
+        "ij_post": "Unsharp Mask",
+        "ij_post_params": {"radius": 1.5, "weight": 0.5},
+        "lut_name": "Viridis",
+        "lut_channel": "Luminance",
+        "lut_blend": 50,
+        "final_blend": 100,
+    }
+    roi_px = (24, 18, 136, 102)
+    ds_res = apply_dstretch(sample_img, colorspace="YRE", scale=12.0, roi=roi_px)
+
+    # Verify citations include Rolling Ball (Sternberg 1983) and format in all 4 styles
+    citations = select_active_citations(cfg)
+    keys = {c.key for c in citations}
+    assert {"gillespie1986", "alley1996", "harman2008", "harman2015", "lequellec2015", "schneider2012", "rasband2018", "sternberg1983"} <= keys
+    for style in JOURNAL_STYLES:
+        formatted = format_references_list(citations, style)
+        assert len(formatted) == len(citations)
+
+    meta = PublicationMetadata(
+        title="Test Pictograph Decorrelation Analysis",
+        figure_label="Fig. 1",
+        sample_id="SPEC-01",
+        site_context="Test Sandstone Panel",
+        authors="K. S. Chandra",
+        journal_style="Elsevier (Harvard)",
+        dpi=300,
+        pixel_scale_value=0.25,
+        pixel_scale_unit="mm/px",
+    )
+
+    pkg = build_scopus_publication_package(
+        source_name="sample_pictograph.png",
+        orig_img=sample_img,
+        enhanced_img=ds_res.image,
+        cfg=cfg,
+        ds_res=ds_res,
+        roi_px=roi_px,
+        meta=meta,
+        include_pdf=True,
+        include_tiff=True,
+    )
+
+    assert len(pkg.composite_plate_png) > 10_000
+    assert len(pkg.params_df) >= 20
+    assert len(pkg.telemetry_df) >= 10
+    assert "10.1016/0034-4257(86)90044-1" in pkg.bibtex
+    assert "10.1016/j.daach.2015.01.003" in pkg.ris
+    assert "Materials and Methods" in pkg.methods_markdown
+    assert "\\begin{figure*}" in pkg.latex_section
+    assert "data:image/png;base64," in pkg.html_report
+
+    with zipfile.ZipFile(io.BytesIO(pkg.zip_bytes), "r") as zf:
+        names = set(zf.namelist())
+        expected = {
+            "images/image_original.png",
+            "images/image_enhanced_output.png",
+            "images/image_original.tiff",
+            "images/image_enhanced_output.tiff",
+            "figures/figure_composite_plate_300dpi.png",
+            "figures/figure_composite_plate.pdf",
+            "figures/graphical_abstract_300dpi.png",
+            "figures/graphical_abstract.pdf",
+            "figures/chart_rgb_histogram_300dpi.png",
+            "figures/chart_hue_histogram_300dpi.png",
+            "figures/chart_pca_eigenvalues_300dpi.png",
+            "figures/chart_channel_comparison_300dpi.png",
+            "word/manuscript_scopus_a4.docx",
+            "word/highlights.docx",
+            "word/graphical_abstract.docx",
+            "word/author_biography.docx",
+            "word/covering_letter.docx",
+            "tables/parameters_ledger.csv",
+            "tables/telemetry_metrics.csv",
+            "tables/matrices_and_eigenvalues.csv",
+            "tables/parameters_and_metrics.json",
+            "manuscript/manuscript_methods_and_captions.md",
+            "manuscript/manuscript_section.tex",
+            "manuscript/publication_report.html",
+            "bibliography/references.bib",
+            "bibliography/references.ris",
+            "bibliography/references_formatted.txt",
+        }
+        assert expected <= names
+        payload = json.loads(zf.read("tables/parameters_and_metrics.json").decode("utf-8"))
+        assert payload["metadata"]["sample_id"] == "SPEC-01"
+        assert len(payload["citations"]) == len(citations)
+
+    out_dir = save_publication_package_to_folder(pkg, tmp_path / "pub_out")
+    assert (out_dir / "manuscript" / "publication_report.html").exists()
+    assert (out_dir / "word" / "manuscript_scopus_a4.docx").exists()
+
+    # Verify A4 page dimensions (210 x 297 mm), Heading 14pt, and Body Text 12pt across all 5 Word docs
+    from docx import Document
+    from docx.shared import Pt
+
+    docx_payloads = {
+        "manuscript": pkg.manuscript_docx,
+        "highlights": pkg.highlights_docx,
+        "graphical_abstract": pkg.graphical_abstract_docx,
+        "author_biography": pkg.author_biography_docx,
+        "covering_letter": pkg.covering_letter_docx,
+    }
+    for label, blob in docx_payloads.items():
+        d = Document(io.BytesIO(blob))
+        sec = d.sections[0]
+        assert abs(sec.page_width.mm - 210.0) < 0.5, f"{label} width is not A4"
+        assert abs(sec.page_height.mm - 297.0) < 0.5, f"{label} height is not A4"
+
+        heading_runs = [
+            r for p in d.paragraphs if p.style.name.startswith("Heading") for r in p.runs if r.text.strip()
+        ]
+        assert heading_runs, f"{label} missing headings"
+        assert all(r.font.size == Pt(14) for r in heading_runs), f"{label} heading must be 14pt"
+
+        body_runs = [
+            r for p in d.paragraphs if not p.style.name.startswith("Heading") for r in p.runs if r.text.strip()
+        ]
+        assert body_runs, f"{label} missing body text"
+        assert all(r.font.size == Pt(12) for r in body_runs), f"{label} body text must be 12pt"
+
+    # Verify manuscript includes tables, embedded images, and covering letter addresses target journal
+    doc_ms = Document(io.BytesIO(pkg.manuscript_docx))
+    assert len(doc_ms.tables) == 3
+    assert len(doc_ms.inline_shapes) == 7
+    doc_cl = Document(io.BytesIO(pkg.covering_letter_docx))
+    assert any("Digital Applications in Archaeology" in p.text for p in doc_cl.paragraphs)
+
+
+def test_streamlit_app_renders_and_generates_scopus_package() -> None:
+    from streamlit.testing.v1 import AppTest
+
+    app_path = SRC_DIR / "app.py"
+    at = AppTest.from_file(str(app_path), default_timeout=30)
+    at.run()
+    assert not at.exception, f"Initial Streamlit render raised: {at.exception}"
+
+    # Trigger Scopus Publication generation button inside Tab 5
+    at.button(key="pub_generate_btn").click().run()
+    assert not at.exception, f"Generating Scopus package raised: {at.exception}"
+    assert "pub_package" in at.session_state
+    pkg = at.session_state["pub_package"]
+    assert len(pkg.manuscript_docx) > 10_000
