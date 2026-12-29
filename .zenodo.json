@@ -1,1 +1,56 @@
-
+{
+  "title": "DStretch × ImageJ Studio",
+  "upload_type": "software",
+  "description": "Unified scientific decorrelation stretch and image processing suite combining Jon Harman's DStretch v8.02 and ImageJ 1.51j in a Streamlit and Tailwind CSS workbench with direct Windows launchers, headless ImageJ macro execution, batch ZIP processing, HEIC/HEIF decoding, and Scopus-ready publication export.",
+  "creators": [
+    {
+      "name": "Chandra, K. S.",
+      "orcid": "0000-0002-0976-2058"
+    }
+  ],
+  "access_right": "open",
+  "license": "cc-by-4.0",
+  "keywords": [
+    "decorrelation stretch",
+    "DStretch",
+    "ImageJ",
+    "color space transformation",
+    "quantitative imaging",
+    "archaeology",
+    "cultural heritage",
+    "rock art",
+    "Streamlit"
+  ],
+  "related_identifiers": [
+    {
+      "scheme": "url",
+      "identifier": "https://kavikondalachandra.github.io/DStretch-ImageJ-Studio/",
+      "relation": "isDocumentedBy"
+    },
+    {
+      "scheme": "doi",
+      "identifier": "10.1016/0034-4257(86)90044-1",
+      "relation": "cites",
+      "resource_type": "publication-article"
+    },
+    {
+      "scheme": "doi",
+      "identifier": "10.1016/j.daach.2015.01.003",
+      "relation": "cites",
+      "resource_type": "publication-article"
+    },
+    {
+      "scheme": "doi",
+      "identifier": "10.1038/nmeth.2089",
+      "relation": "cites",
+      "resource_type": "publication-article"
+    }
+  ],
+  "references": [
+    "Gillespie, A. R., Kahle, A. B., & Walker, R. E. (1986). Color enhancement of highly correlated images. I. Decorrelation and HSI contrast stretches. Remote Sensing of Environment, 20(3), 209-235. https://doi.org/10.1016/0034-4257(86)90044-1",
+    "Harman, J. (2015). DStretch (Version 8.02) [ImageJ plugin]. https://www.dstretch.com/",
+    "Le Quellec, J.-L., Duquesnoy, F., & Defrasne, C. (2015). Digital image enhancement with DStretch®: Is complexity always necessary for efficiency? Digital Applications in Archaeology and Cultural Heritage, 2(2-3), 55-67. https://doi.org/10.1016/j.daach.2015.01.003",
+    "Schneider, C. A., Rasband, W. S., & Eliceiri, K. W. (2012). NIH Image to ImageJ: 25 years of image analysis. Nature Methods, 9(7), 671-675. https://doi.org/10.1038/nmeth.2089",
+    "Rasband, W. S. (2018). ImageJ (Version 1.51j8) [Computer software]. U.S. National Institutes of Health. https://imagej.nih.gov/ij/"
+  ]
+}
