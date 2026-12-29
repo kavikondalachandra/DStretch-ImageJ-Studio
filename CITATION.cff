@@ -1,1 +1,102 @@
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25750314.svg)](https://doi.org/10.5281/zenodo.25750314)
+cff-version: 1.2.0
+title: "DStretch × ImageJ Studio"
+message: "If you use this software, please cite it using the metadata from this file."
+type: software
+authors:
+  - given-names: "K. S."
+    family-names: Chandra
+    email: kavikondalaschandra@gmail.com
+    orcid: "https://orcid.org/0000-0002-0976-2058"
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25750314
+    description: "Zenodo DOI for archived release v1.0.1 of DStretch × ImageJ Studio."
+  - type: doi
+    value: 10.5281/zenodo.25750313
+    description: "Zenodo concept DOI representing all versions of DStretch × ImageJ Studio."
+repository-code: "https://github.com/kavikondalachandra/DStretch-ImageJ-Studio"
+url: "https://kavikondalachandra.github.io/DStretch-ImageJ-Studio/"
+abstract: >-
+  Unified scientific decorrelation stretch and image processing suite combining
+  Jon Harman's DStretch v8.02 and ImageJ 1.51j in a Streamlit and Tailwind CSS
+  workbench with direct Windows launchers, headless ImageJ macro execution,
+  batch ZIP processing, HEIC/HEIF decoding, and Scopus-ready publication export.
+keywords:
+  - decorrelation stretch
+  - DStretch
+  - ImageJ
+  - color space transformation
+  - quantitative imaging
+  - archaeology
+  - cultural heritage
+  - rock art
+  - Streamlit
+license: CC-BY-4.0
+version: "1.0.1"
+date-released: 2026-12-29
+doi: 10.5281/zenodo.25750314
+references:
+  - type: article
+    title: "Color enhancement of highly correlated images. I. Decorrelation and HSI contrast stretches"
+    authors:
+      - given-names: "Alan R."
+        family-names: Gillespie
+      - given-names: "Anne B."
+        family-names: Kahle
+      - given-names: "Richard E."
+        family-names: Walker
+    journal: "Remote Sensing of Environment"
+    volume: 20
+    issue: 3
+    start: 209
+    end: 235
+    year: 1986
+    doi: 10.1016/0034-4257(86)90044-1
+  - type: software
+    title: "DStretch"
+    authors:
+      - given-names: Jon
+        family-names: Harman
+    version: "8.02"
+    year: 2015
+    url: "https://www.dstretch.com/"
+  - type: article
+    title: "Digital image enhancement with DStretch®: Is complexity always necessary for efficiency?"
+    authors:
+      - given-names: "Jean-Loïc"
+        family-names: "Le Quellec"
+      - given-names: "Frédérique"
+        family-names: Duquesnoy
+      - given-names: Claudia
+        family-names: Defrasne
+    journal: "Digital Applications in Archaeology and Cultural Heritage"
+    volume: 2
+    issue: "2-3"
+    start: 55
+    end: 67
+    year: 2015
+    doi: 10.1016/j.daach.2015.01.003
+  - type: article
+    title: "NIH Image to ImageJ: 25 years of image analysis"
+    authors:
+      - given-names: "Caroline A."
+        family-names: Schneider
+      - given-names: "Wayne S."
+        family-names: Rasband
+      - given-names: "Kevin W."
+        family-names: Eliceiri
+    journal: "Nature Methods"
+    volume: 9
+    issue: 7
+    start: 671
+    end: 675
+    year: 2012
+    doi: 10.1038/nmeth.2089
+  - type: software
+    title: "ImageJ"
+    authors:
+      - given-names: "Wayne S."
+        family-names: Rasband
+    version: "1.51j8"
+    year: 2018
+    url: "https://imagej.nih.gov/ij/"
