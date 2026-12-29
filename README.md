@@ -1,4 +1,4 @@
-# DStretch × ImageJ Studio
+# DStretch × ImageJ Studio [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25750314.svg)](https://doi.org/10.5281/zenodo.25750314)
 
 Unified scientific decorrelation stretch and image processing suite combining **Jon Harman's DStretch v8.02** and **ImageJ 1.51j** into a ready-to-use Streamlit + Tailwind CSS application with direct launchers.
 
@@ -27,7 +27,6 @@ Unified scientific decorrelation stretch and image processing suite combining **
 - **Concept & Design Idea**: K.S.Chandra, 2026 (`kavikondalaschandra@gmail.com`)
 - **Decorrelation Stretch Theory**: Gillespie, A. R., Kahle, A. B., & Walker, R. E. (1986). *Color enhancement of highly correlated images. I. Decorrelation and HSI contrast stretches*. Remote Sensing of Environment, 20(3), 209–235. DOI: `10.1016/0034-4257(86)90044-1`; Alley, R. E. (1996). *Algorithm Theoretical Basis Document for Decorrelation Stretch* (v2.2), NASA JPL.
 - **Original DStretch Plugin & Archaeology Validation**: Harman, J. (2008). *Using Decorrelation Stretch to Enhance Rock Art Images*, ARARA / `https://www.dstretch.com/` (*DStretch* v8.02, 2015); Le Quellec, J.-L., Duquesnoy, F., & Defrasne, C. (2015). *Digital image enhancement with DStretch®: Is complexity always necessary for efficiency?* Digital Applications in Archaeology and Cultural Heritage, 2(2–3), 55–67. DOI: `10.1016/j.daach.2015.01.003`.
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25750314.svg)](https://doi.org/10.5281/zenodo.25750314)
 - **Original ImageJ Software**: Schneider, C. A., Rasband, W. S., & Eliceiri, K. W. (2012). *NIH Image to ImageJ: 25 years of image analysis*. Nature Methods, 9(7), 671–675. DOI: `10.1038/nmeth.2089`; Rasband, W. S. (1997–2018). *ImageJ* (v1.51j8), National Institutes of Health, USA (`https://imagej.nih.gov/ij/`).
 - **Rolling Ball Background Subtraction**: Sternberg, S. R. (1983). *Biomedical image processing*. Computer, 16(1), 22–34. DOI: `10.1109/MC.1983.1654163`.
 - **Colorimetry & Scientific Python Stack**: ISO/CIE 11664-4:2019 (CIE 1976 $L^*a^*b^*$); Harris et al. (2020), *Nature*, 585, 357–362 (NumPy); Virtanen et al. (2020), *Nature Methods*, 17, 261–272 (SciPy); Hunter (2007), *Comput. Sci. Eng.*, 9(3), 90–95 (Matplotlib).
